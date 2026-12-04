@@ -283,6 +283,8 @@ struct RouteView: View {
 struct SidebarView: View {
     @Environment(AppModel.self) private var app
     var compact = false
+    @State private var savedSearches = SavedSearchStore.shared
+    @State private var editingSearch: SavedSearch?
 
     var body: some View {
         List {
@@ -297,6 +299,7 @@ struct SidebarView: View {
         }
         .listStyle(.sidebar)
         .environment(\.sidebarCompact, compact)
+        .sheet(item: $editingSearch) { SavedSearchSheet(search: $0) }
         .safeAreaInset(edge: .bottom) {
             VStack(spacing: 0) {
                 if let version = Updater.shared.availableVersion {
@@ -348,6 +351,17 @@ struct SidebarView: View {
             }
             SidebarRow(section: .myPRsByRepo, title: "My PRs by project", icon: "folder.fill", color: .syCoral)
             SidebarRow(section: .stacks, title: "Stacks", icon: "square.stack.3d.up.fill", color: .syIndigo)
+            ForEach(savedSearches.searches) { search in
+                SidebarRow(section: .savedSearch(search.id), title: search.name, icon: "magnifyingglass", color: .sySlate, group: "Pull requests")
+                    .contextMenu {
+                        Button("Edit List…") { editingSearch = search }
+                        Button("Delete List", role: .destructive) {
+                            if app.section == .savedSearch(search.id) { app.section = .prs(.reviewRequested) }
+                            savedSearches.remove(search.id)
+                        }
+                    }
+            }
+            SidebarAddRow(title: "New list…") { editingSearch = SavedSearch(name: "", query: "") }
         }
         SidebarGroup("Issues") {
             ForEach(IssueFilter.allCases) { f in
@@ -437,6 +451,75 @@ extension EnvironmentValues {
     var sidebarCompact: Bool {
         get { self[SidebarCompactKey.self] }
         set { self[SidebarCompactKey.self] = newValue }
+    }
+}
+
+struct SidebarAddRow: View {
+    @Environment(\.sidebarCompact) private var compact
+    let title: String
+    let action: () -> Void
+    @State private var hovering = false
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 8) {
+                Image(systemName: "plus").font(.syCallout.weight(.medium)).frame(width: 18)
+                if !compact { Text(title).font(.syBody) }
+                Spacer(minLength: 0)
+            }
+            .foregroundStyle(hovering ? Color.syText : Color.syMuted)
+            .padding(.leading, compact ? 0 : Space.m)
+            .padding(.vertical, 5)
+            .frame(maxWidth: .infinity, alignment: compact ? .center : .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { hovering = $0 }
+        .listRowInsets(EdgeInsets(top: 1, leading: 6, bottom: 1, trailing: 6))
+        .help(title)
+        .accessibilityLabel(title)
+    }
+}
+
+struct SavedSearchSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AppModel.self) private var app
+    @State private var search: SavedSearch
+    private let isNew: Bool
+
+    init(search: SavedSearch) {
+        _search = State(initialValue: search)
+        isNew = SavedSearchStore.shared.search(search.id) == nil
+    }
+
+    private var valid: Bool { !SavedSearch.normalize(search.query).isEmpty }
+
+    var body: some View {
+        SheetFrame(title: isNew ? "New pull request list" : "Edit list") {
+            TextField("Name", text: $search.name, prompt: Text("SRE reviews"))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Name")
+            TextField("GitHub search query", text: $search.query, prompt: Text("team-review-requested:org/team"))
+                .textFieldStyle(.roundedBorder)
+                .font(.syCallout.monospaced())
+                .onSubmit(save)
+                .accessibilityLabel("GitHub search query")
+            Text("Any GitHub search qualifiers. `is:pr`, the state, `archived:false` and the sort are added by the list.")
+                .font(.syCaption)
+                .foregroundStyle(Color.syMuted)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Spacer()
+                Button("Cancel") { dismiss() }.keyboardShortcut(.cancelAction)
+                Button(isNew ? "Add" : "Save", action: save).buttonStyle(.borderedProminent).keyboardShortcut(.defaultAction).disabled(!valid)
+            }
+        }
+    }
+
+    private func save() {
+        guard let saved = SavedSearchStore.shared.upsert(search) else { return }
+        app.section = .savedSearch(saved.id)
+        dismiss()
     }
 }
 
@@ -617,7 +700,13 @@ struct ContentColumn: View {
         case .notifications:
             NotificationsView()
         case .prs(let f):
-            SearchListView(title: f.title, kind: "pr", baseQuery: f.query).id("pr-\(f.rawValue)")
+            SearchListView(title: f.title, kind: "pr", baseQuery: f.query).id("pr-\(f.rawValue)|\(f == .reviewRequested ? SavedSearchStore.shared.reviewQuery : "")")
+        case .savedSearch(let id):
+            if let search = SavedSearchStore.shared.search(id) {
+                SearchListView(title: search.name, kind: "pr", baseQuery: Demo.query(search.query)).id("pr-saved-\(id)|\(search.query)")
+            } else {
+                Text("This list was deleted").foregroundStyle(Color.syMuted)
+            }
         case .myPRsByRepo:
             SearchListView(title: "My PRs by project", kind: "pr", baseQuery: PRFilter.mine.query, grouped: true).id("pr-mine-by-repo")
         case .stacks:

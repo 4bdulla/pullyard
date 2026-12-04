@@ -380,6 +380,9 @@ struct CommandPalette: View {
             }
             out.append(destination(.myPRsByRepo, "My PRs by project", "folder.fill", .syCoral, group: "Pull requests"))
             out.append(destination(.stacks, "Stacks", "square.stack.3d.up.fill", .syIndigo, group: "Pull requests"))
+            for search in SavedSearchStore.shared.searches {
+                out.append(destination(.savedSearch(search.id), search.name, "magnifyingglass", .sySlate, group: "Pull requests"))
+            }
             for f in IssueFilter.allCases {
                 out.append(destination(.issues(f), f.title, f.tileIcon, f.tint, group: "Issues"))
             }

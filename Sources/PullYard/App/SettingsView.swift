@@ -14,6 +14,7 @@ struct SettingsView: View {
     @State private var pendingSwitch: GitAccount?
     @State private var confirmSignOut = false
     @State private var showLicenses = false
+    @State private var reviewQuery = SavedSearchStore.shared.reviewQuery
     @State private var tokenStatus: String?
     @State private var tokenFailed = false
     @State private var refreshingToken = false
@@ -62,6 +63,12 @@ struct SettingsView: View {
         .frame(width: 560, height: 580)
     }
 
+    private func applyReviewQuery() {
+        SavedSearchStore.shared.setReviewQuery(reviewQuery)
+        reviewQuery = SavedSearchStore.shared.reviewQuery
+        Task { await app.refreshBadges() }
+    }
+
     private var generalForm: some View {
         Form {
             Section {
@@ -106,6 +113,24 @@ struct SettingsView: View {
                 .onChange(of: pollInterval) { app.startPolling() }
             } header: {
                 SettingsHeader(title: "Refresh", icon: "arrow.clockwise", color: .syGreen)
+            }
+            if app.forge == nil {
+                Section {
+                    TextField("Review requests query", text: $reviewQuery, prompt: Text(ReviewRequestsQuery.fallback))
+                        .font(.syCallout.monospaced())
+                        .onSubmit(applyReviewQuery)
+                    HStack {
+                        Text("Drives the Review requests list, its badge and notifications. Try `user-review-requested:@me` to leave out team requests.")
+                            .font(.syCaption)
+                            .foregroundStyle(Color.syMuted)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Spacer()
+                        Button("Apply", action: applyReviewQuery)
+                            .disabled(SavedSearch.normalize(reviewQuery) == SavedSearchStore.shared.reviewQuery)
+                    }
+                } header: {
+                    SettingsHeader(title: "Pull requests", icon: "arrow.triangle.pull", color: .sySky)
+                }
             }
             NotificationSettingsSection()
             Section {

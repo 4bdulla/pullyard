@@ -28,7 +28,7 @@ enum PRFilter: String, CaseIterable, Identifiable {
 
     var query: String {
         switch self {
-        case .reviewRequested: return Demo.query("review-requested:@me")
+        case .reviewRequested: return Demo.query(ReviewRequestsQuery.current())
         case .mine: return Demo.query("author:@me")
         case .assigned: return Demo.query("assignee:@me")
         case .mentioned: return Demo.query("mentions:@me")
@@ -77,6 +77,7 @@ struct CodeOpenRequest {
 enum SidebarSection: Hashable {
     case notifications
     case prs(PRFilter)
+    case savedSearch(UUID)
     case myPRsByRepo
     case stacks
     case issues(IssueFilter)
@@ -88,6 +89,7 @@ enum SidebarSection: Hashable {
         switch self {
         case .notifications: return "notifications"
         case .prs(let f): return "prs/\(f.rawValue)"
+        case .savedSearch(let id): return "prs/saved/\(id.uuidString)"
         case .myPRsByRepo: return "prs/byProject"
         case .stacks: return "stacks"
         case .issues(let f): return "issues/\(f.rawValue)"
@@ -102,6 +104,9 @@ enum SidebarSection: Hashable {
         switch (parts.first, parts.dropFirst().first) {
         case ("notifications", _): self = .notifications
         case ("prs", "byProject"): self = .myPRsByRepo
+        case ("prs", "saved"):
+            guard let id = parts.dropFirst(2).first.flatMap(UUID.init(uuidString:)) else { return nil }
+            self = .savedSearch(id)
         case ("prs", let f?): self = .prs(PRFilter(rawValue: f) ?? .reviewRequested)
         case ("stacks", _): self = .stacks
         case ("issues", let f?): self = .issues(IssueFilter(rawValue: f) ?? .assigned)
@@ -806,6 +811,8 @@ final class AppModel {
             case ("projects", _): section = .projects
             case ("claude", _): section = .claude
             case ("prs", "byProject"): section = .myPRsByRepo
+            case ("prs", "saved"):
+                if let id = parts.dropFirst(2).first.flatMap(UUID.init(uuidString:)) { section = .savedSearch(id) }
             case ("stacks", _): section = .stacks
             case ("prs", let f): section = .prs(f.flatMap(PRFilter.init(rawValue:)) ?? .reviewRequested)
             case ("issues", let f): section = .issues(f.flatMap(IssueFilter.init(rawValue:)) ?? .assigned)

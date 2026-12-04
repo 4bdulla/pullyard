@@ -31,8 +31,8 @@ enum Q {
     """
 
     static let badges = """
-    query Badges {
-      rr: search(query: "is:pr is:open review-requested:@me archived:false sort:updated-desc", type: ISSUE, first: 10) { issueCount nodes { __typename ...BadgeItem } }
+    query Badges($rr: String!) {
+      rr: search(query: $rr, type: ISSUE, first: 10) { issueCount nodes { __typename ...BadgeItem } }
       mine: search(query: "is:pr is:open author:@me archived:false sort:updated-desc", type: ISSUE, first: 10) { issueCount nodes { __typename ...BadgeItem } }
     }
     """ + badgeFragment

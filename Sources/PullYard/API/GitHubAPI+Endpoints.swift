@@ -92,8 +92,8 @@ extension GitHubAPI {
         return out
     }
 
-    func badges() async throws -> BadgeResponse {
-        try await graphQL(Q.badges)
+    func badges(reviewQuery: String = PRFilter.reviewRequested.query) async throws -> BadgeResponse {
+        try await graphQL(Q.badges, ["rr": "is:pr is:open \(reviewQuery) archived:false sort:updated-desc"])
     }
 
     func pullRequest(_ ref: ItemRef) async throws -> PRDetailResponse {
