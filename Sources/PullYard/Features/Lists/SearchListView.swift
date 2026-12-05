@@ -298,7 +298,7 @@ struct SearchListView: View {
     let title: String
     let kind: String
     let baseQuery: String
-    let grouped: Bool
+    @AppStorage private var grouped: Bool
     @Environment(AppModel.self) private var app
     @State private var model: SearchListModel
     @AppStorage private var stateFilter: StateFilter
@@ -312,8 +312,8 @@ struct SearchListView: View {
         self.title = title
         self.kind = kind
         self.baseQuery = baseQuery
-        self.grouped = grouped
         let key = "search|\(kind)|\(baseQuery)\(grouped ? "|grouped" : "")"
+        _grouped = AppStorage(wrappedValue: grouped, "list.grouped.\(key)")
         memoryKey = key
         _model = State(initialValue: SearchListModel(rows: .shared(key)))
         _stateFilter = AppStorage(wrappedValue: .open, "list.state.\(kind)")
@@ -341,14 +341,16 @@ struct SearchListView: View {
                         ForEach(ListSort.allCases) { Text($0.title).tag($0) }
                     }
                     .pickerStyle(.inline)
+                    Divider()
+                    Toggle("Group by repository", isOn: $grouped)
                 } label: {
                     Image(systemName: "arrow.up.arrow.down")
                 }
                 .menuStyle(.borderlessButton)
                 .menuIndicator(.hidden)
                 .fixedSize()
-                .help("Sort: \(sort.title)")
-                .accessibilityLabel("Sort")
+                .help("Sort: \(sort.title)\(grouped ? ", grouped by repository" : "")")
+                .accessibilityLabel("Sort and group")
                 .accessibilityValue(sort.title)
             }
             .padding(.horizontal, 10)
@@ -415,6 +417,7 @@ struct SearchListView: View {
         }
         .onChange(of: app.refreshTick) { Task { await reload(silent: !model.items.isEmpty) } }
         .onChange(of: text) { _, value in ListFilterMemory.text[memoryKey] = value.isEmpty ? nil : value }
+        .onChange(of: grouped) { _, value in if value { Task { await model.loadAll(api: app.api) } } }
         .onLiveTick { await reload(silent: true) }
     }
 
