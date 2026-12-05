@@ -113,6 +113,32 @@ enum SidebarSection: Hashable {
     }
 }
 
+enum SidebarVisibility {
+    static let key = "sidebar.hiddenSections"
+    static let issues = "issues"
+
+    static let options: [(key: String, title: String)] = [(SidebarSection.notifications.storageKey, "Notifications")]
+        + PRFilter.allCases.map { (SidebarSection.prs($0).storageKey, $0.title) }
+        + [
+            (SidebarSection.myPRsByRepo.storageKey, "My PRs by project"),
+            (SidebarSection.stacks.storageKey, "Stacks"),
+            (issues, "Issues"),
+            (SidebarSection.repos.storageKey, "Repositories"),
+            (SidebarSection.projects.storageKey, "Projects"),
+            (SidebarSection.claude.storageKey, "Agents")
+        ]
+
+    static func hidden(_ raw: String) -> Set<String> {
+        Set(raw.split(separator: ",").map(String.init))
+    }
+
+    static func setting(_ key: String, visible: Bool, in raw: String) -> String {
+        var keys = hidden(raw)
+        if visible { keys.remove(key) } else { keys.insert(key) }
+        return keys.sorted().joined(separator: ",")
+    }
+}
+
 enum NavigationMemory {
     static let sectionKey = "nav.section"
     static let routeKey = "nav.route"

@@ -284,6 +284,16 @@ struct SidebarView: View {
     @Environment(AppModel.self) private var app
     var compact = false
 
+    @AppStorage(SidebarVisibility.key) private var hiddenRaw = ""
+
+    private func shown(_ key: String) -> Bool {
+        !SidebarVisibility.hidden(hiddenRaw).contains(key)
+    }
+
+    private func shown(_ section: SidebarSection) -> Bool {
+        shown(section.storageKey)
+    }
+
     var body: some View {
         List {
             if app.forge != nil {
@@ -291,8 +301,10 @@ struct SidebarView: View {
             } else {
                 gitHubSections
             }
-            SidebarGroup("AI") {
-                SidebarRow(section: .claude, title: "Agents", icon: "terminal.fill", color: .syCoral, count: app.claude.attentionCount > 0 ? app.claude.attentionCount : app.claude.tabs.filter(\.running).count)
+            if shown(.claude) {
+                SidebarGroup("AI") {
+                    SidebarRow(section: .claude, title: "Agents", icon: "terminal.fill", color: .syCoral, count: app.claude.attentionCount > 0 ? app.claude.attentionCount : app.claude.tabs.filter(\.running).count)
+                }
             }
         }
         .listStyle(.sidebar)
@@ -310,27 +322,27 @@ struct SidebarView: View {
     @ViewBuilder
     private var forgeSections: some View {
         let caps = app.forgeCaps
-        if let inbox = caps.inboxTitle {
+        if let inbox = caps.inboxTitle, shown(.notifications) {
             SidebarGroup("Inbox") {
                 SidebarRow(section: .notifications, title: inbox, icon: "bell.fill", color: .syAmber, count: app.unreadCount)
             }
         }
         SidebarGroup(app.provider.requestsTitle) {
-            ForEach(caps.pullFilters) { f in
+            ForEach(caps.pullFilters.filter { shown(.prs($0)) }) { f in
                 SidebarRow(section: .prs(f), title: f.title, icon: f.tileIcon, color: f.tint, count: f == .reviewRequested ? app.reviewRequestCount : (f == .mine ? app.myPRCount : 0), group: app.provider.requestsTitle)
             }
-            if caps.pullFilters.contains(.mine) {
+            if caps.pullFilters.contains(.mine), shown(.myPRsByRepo) {
                 SidebarRow(section: .myPRsByRepo, title: "My \(app.provider.requestShort)s by project", icon: "folder.fill", color: .syCoral)
             }
         }
-        if !caps.issueFilters.isEmpty {
+        if !caps.issueFilters.isEmpty, shown(SidebarVisibility.issues) {
             SidebarGroup("Issues") {
                 ForEach(caps.issueFilters) { f in
                     SidebarRow(section: .issues(f), title: f.title, icon: f.tileIcon, color: f.tint, group: "Issues")
                 }
             }
         }
-        if caps.repositories {
+        if caps.repositories, shown(.repos) {
             SidebarGroup("Code") {
                 SidebarRow(section: .repos, title: app.provider.repositoriesTitle, icon: "book.closed.fill", color: .syTeal)
             }
@@ -339,24 +351,38 @@ struct SidebarView: View {
 
     @ViewBuilder
     private var gitHubSections: some View {
-        SidebarGroup("Inbox") {
-            SidebarRow(section: .notifications, title: "Notifications", icon: "bell.fill", color: .syAmber, count: app.unreadCount)
+        if shown(.notifications) {
+            SidebarGroup("Inbox") {
+                SidebarRow(section: .notifications, title: "Notifications", icon: "bell.fill", color: .syAmber, count: app.unreadCount)
+            }
         }
         SidebarGroup("Pull requests") {
-            ForEach(PRFilter.allCases) { f in
+            ForEach(PRFilter.allCases.filter { shown(.prs($0)) }) { f in
                 SidebarRow(section: .prs(f), title: f.title, icon: f.tileIcon, color: f.tint, count: f == .reviewRequested ? app.reviewRequestCount : (f == .mine ? app.myPRCount : 0), group: "Pull requests")
             }
-            SidebarRow(section: .myPRsByRepo, title: "My PRs by project", icon: "folder.fill", color: .syCoral)
-            SidebarRow(section: .stacks, title: "Stacks", icon: "square.stack.3d.up.fill", color: .syIndigo)
-        }
-        SidebarGroup("Issues") {
-            ForEach(IssueFilter.allCases) { f in
-                SidebarRow(section: .issues(f), title: f.title, icon: f.tileIcon, color: f.tint, group: "Issues")
+            if shown(.myPRsByRepo) {
+                SidebarRow(section: .myPRsByRepo, title: "My PRs by project", icon: "folder.fill", color: .syCoral)
+            }
+            if shown(.stacks) {
+                SidebarRow(section: .stacks, title: "Stacks", icon: "square.stack.3d.up.fill", color: .syIndigo)
             }
         }
-        SidebarGroup("Code") {
-            SidebarRow(section: .repos, title: "Repositories", icon: "book.closed.fill", color: .syTeal)
-            SidebarRow(section: .projects, title: "Projects", icon: "rectangle.split.3x1.fill", color: .syIndigo)
+        if shown(SidebarVisibility.issues) {
+            SidebarGroup("Issues") {
+                ForEach(IssueFilter.allCases) { f in
+                    SidebarRow(section: .issues(f), title: f.title, icon: f.tileIcon, color: f.tint, group: "Issues")
+                }
+            }
+        }
+        if shown(.repos) || shown(.projects) {
+            SidebarGroup("Code") {
+                if shown(.repos) {
+                    SidebarRow(section: .repos, title: "Repositories", icon: "book.closed.fill", color: .syTeal)
+                }
+                if shown(.projects) {
+                    SidebarRow(section: .projects, title: "Projects", icon: "rectangle.split.3x1.fill", color: .syIndigo)
+                }
+            }
         }
     }
 

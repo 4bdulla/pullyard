@@ -26,6 +26,16 @@ final class NavigationMemoryTests: XCTestCase {
         XCTAssertNil(NavigationMemory.decode("garbage", account: nil))
     }
 
+    func testSidebarVisibilityToggles() {
+        var raw = ""
+        raw = SidebarVisibility.setting(SidebarVisibility.issues, visible: false, in: raw)
+        raw = SidebarVisibility.setting(SidebarSection.projects.storageKey, visible: false, in: raw)
+        XCTAssertEqual(SidebarVisibility.hidden(raw), ["issues", "projects"])
+        raw = SidebarVisibility.setting(SidebarVisibility.issues, visible: true, in: raw)
+        XCTAssertEqual(raw, "projects")
+        XCTAssertEqual(Set(SidebarVisibility.options.map(\.key)).count, SidebarVisibility.options.count)
+    }
+
     func testListSortQueries() {
         XCTAssertEqual(ListSort.updated.query, "sort:updated-desc")
         XCTAssertEqual(ListSort(rawValue: "created")?.query, "sort:created-desc")

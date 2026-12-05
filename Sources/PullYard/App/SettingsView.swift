@@ -22,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(SessionCost.budgetKey) private var sessionBudget = 0.0
     @AppStorage(Updater.autoCheckKey) private var autoCheckUpdates = true
     @AppStorage(Diagnostics.enabledKey) private var diagnosticsEnabled = false
+    @AppStorage(SidebarVisibility.key) private var sidebarHidden = ""
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -106,6 +107,16 @@ struct SettingsView: View {
                 .onChange(of: pollInterval) { app.startPolling() }
             } header: {
                 SettingsHeader(title: "Refresh", icon: "arrow.clockwise", color: .syGreen)
+            }
+            Section {
+                ForEach(SidebarVisibility.options, id: \.key) { option in
+                    Toggle(option.title, isOn: Binding(
+                        get: { !SidebarVisibility.hidden(sidebarHidden).contains(option.key) },
+                        set: { sidebarHidden = SidebarVisibility.setting(option.key, visible: $0, in: sidebarHidden) }
+                    ))
+                }
+            } header: {
+                SettingsHeader(title: "Sidebar", icon: "sidebar.left", color: .syTeal)
             }
             NotificationSettingsSection()
             Section {
