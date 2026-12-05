@@ -45,6 +45,7 @@ struct PRDetailContent: View {
     let pr: PullRequestDetail
     @Environment(AppModel.self) private var app
     @Environment(\.liveFront) private var front
+    @AppStorage(ConversationHTML.newestFirstKey) private var newestFirst = false
     @State private var showReview = false
     @State private var showMerge = false
     @State private var showEdit = false
@@ -333,6 +334,8 @@ struct PRDetailContent: View {
             Button("Copy “glab mr checkout \(pr.number)”") { copy("glab mr checkout \(pr.number) -R \(model.ref.repo.full)", "Copied checkout command") }
         }
         Button("Copy branch name") { copy(pr.headRefName, "Copied \(pr.headRefName)") }
+        Divider()
+        Toggle("Newest comments first", isOn: Binding(get: { newestFirst }, set: { newestFirst = $0; model.renderHTML() }))
         Divider()
         if pr.viewerCanUpdate, model.features.editing {
             Button("Edit title and description…") { showEdit = true }

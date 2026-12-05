@@ -162,10 +162,17 @@ final class GitLabReviewTests: XCTestCase {
         let detailRequest = try XCTUnwrap(requests("GET", "/merge_requests/7").first)
         XCTAssertTrue(detailRequest.url?.absoluteString.contains("/api/v4/projects/group%2Fsub%2Fapp/merge_requests/7?render_html=true") == true, detailRequest.url?.absoluteString ?? "")
 
-        let html = ConversationHTML.render(pr: pr)
+        let html = ConversationHTML.render(pr: pr, newestFirst: false)
         XCTAssertTrue(html.contains("started a thread"))
         XCTAssertTrue(html.contains("approved this merge request"))
         XCTAssertFalse(html.contains("post('file','')"))
+        XCTAssertFalse(html.contains(ConversationHTML.newestMarker))
+
+        let newest = ConversationHTML.render(pr: pr, newestFirst: true)
+        XCTAssertTrue(newest.contains(ConversationHTML.newestMarker))
+        let order = { (page: String) in try XCTUnwrap(page.range(of: "Looks <strong>good</strong>")).lowerBound < XCTUnwrap(page.range(of: "approved this merge request")).lowerBound }
+        XCTAssertTrue(try order(html))
+        XCTAssertFalse(try order(newest))
     }
 
     func testPulseTracksApprovals() async throws {

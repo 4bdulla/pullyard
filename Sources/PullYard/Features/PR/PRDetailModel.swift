@@ -495,7 +495,7 @@ final class PRDetailModel {
         }
     }
 
-    private func renderHTML() {
+    func renderHTML() {
         guard let pr else { return }
         let newHTML = ConversationHTML.render(pr: pr, conflicts: conflicts, repo: ref.repo)
         if newHTML != html { html = newHTML }

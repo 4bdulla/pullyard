@@ -87,7 +87,13 @@ enum ConversationHTML {
         """
     }
 
-    static func render(pr: PullRequestDetail, conflicts: ConflictState? = nil, repo: RepoRef? = nil) -> String {
+    static let newestFirstKey = "conversation.newestFirst"
+    static let newestMarker = "<i id=\"py-newest\" hidden></i>"
+    static let scrollToLatest = "window.scrollTo(0, document.getElementById('py-newest') ? 0 : document.body.scrollHeight)"
+
+    static var newestFirst: Bool { UserDefaults.standard.bool(forKey: newestFirstKey) }
+
+    static func render(pr: PullRequestDetail, conflicts: ConflictState? = nil, repo: RepoRef? = nil, newestFirst: Bool = ConversationHTML.newestFirst) -> String {
         let authorLogin = pr.author?.login
         var out = commentBox(author: pr.author, date: pr.createdAt, html: pr.bodyHTML, note: "description", highlight: true)
         var byReview: [String: [ReviewThread]] = [:]
@@ -95,10 +101,11 @@ enum ConversationHTML {
             if let rid = t.comments.nodes.first?.pullRequestReview?.id { byReview[rid, default: []].append(t) }
         }
         var rendered = Set<String>()
-        if (pr.timelineItems.totalCount ?? 0) > pr.timelineItems.nodes.count {
-            out += "<div class=\"event\"><span class=\"ic\">…</span><span>\("Showing the latest \(pr.timelineItems.nodes.count) of \(pr.timelineItems.totalCount ?? 0) events") — <a href=\"\(esc(pr.url))\">\("full history")</a></span></div>"
-        }
-        for item in pr.timelineItems.nodes {
+        let truncated = (pr.timelineItems.totalCount ?? 0) > pr.timelineItems.nodes.count
+        let notice = "<div class=\"event\"><span class=\"ic\">…</span><span>\("Showing the latest \(pr.timelineItems.nodes.count) of \(pr.timelineItems.totalCount ?? 0) events") — <a href=\"\(esc(pr.url))\">\("full history")</a></span></div>"
+        if newestFirst { out += newestMarker }
+        if truncated, !newestFirst { out += notice }
+        for item in newestFirst ? pr.timelineItems.nodes.reversed() : pr.timelineItems.nodes {
             if item.typename == "PullRequestReview" {
                 let threads = byReview[item.id ?? ""] ?? []
                 threads.forEach { rendered.insert($0.id) }
@@ -107,6 +114,7 @@ enum ConversationHTML {
                 out += common(item, authorLogin: authorLogin, base: pr.baseRefName)
             }
         }
+        if truncated, newestFirst { out += notice }
         let rest = pr.reviewThreads.nodes.filter { !rendered.contains($0.id) }
         if !rest.isEmpty {
             out += "<h3 class=\"sec\">\("Review threads")</h3>" + rest.map(thread).joined()
@@ -144,9 +152,10 @@ enum ConversationHTML {
         """
     }
 
-    static func render(issue: IssueDetail) -> String {
+    static func render(issue: IssueDetail, newestFirst: Bool = ConversationHTML.newestFirst) -> String {
         var out = commentBox(author: issue.author, date: issue.createdAt, html: issue.bodyHTML, note: "description", highlight: true)
-        for item in issue.timelineItems.nodes {
+        if newestFirst { out += newestMarker }
+        for item in newestFirst ? issue.timelineItems.nodes.reversed() : issue.timelineItems.nodes {
             out += common(item, authorLogin: issue.author?.login, base: "")
         }
         return page(out)

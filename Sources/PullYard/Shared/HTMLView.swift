@@ -91,7 +91,7 @@ struct HTMLView: NSViewRepresentable {
             guard html != self.html else {
                 if scrollBottom {
                     scrollBottom = false
-                    view.evaluateJavaScript("window.scrollTo(0, document.body.scrollHeight)")
+                    view.evaluateJavaScript(ConversationHTML.scrollToLatest)
                 }
                 return
             }
@@ -106,7 +106,7 @@ struct HTMLView: NSViewRepresentable {
                let data = try? JSONEncoder().encode(body), let json = String(data: data, encoding: .utf8) {
                 let bottom = scrollBottom
                 scrollBottom = false
-                let script = "document.body.innerHTML=\(json);window.__pyTimes&&window.__pyTimes();" + (bottom ? "window.scrollTo(0, document.body.scrollHeight);" : "") + "void 0;"
+                let script = "document.body.innerHTML=\(json);window.__pyTimes&&window.__pyTimes();" + (bottom ? ConversationHTML.scrollToLatest + ";" : "") + "void 0;"
                 view.evaluateJavaScript(script) { [weak self, weak view] _, error in
                     guard error != nil, let self, let view, self.html == html else { return }
                     self.reload(view, html: html)
@@ -139,7 +139,7 @@ struct HTMLView: NSViewRepresentable {
             ready = true
             if scrollBottom {
                 scrollBottom = false
-                webView.evaluateJavaScript("window.scrollTo(0, document.body.scrollHeight)")
+                webView.evaluateJavaScript(ConversationHTML.scrollToLatest)
             } else if let y = restoreY {
                 webView.evaluateJavaScript("window.scrollTo(0, \(y))")
             }

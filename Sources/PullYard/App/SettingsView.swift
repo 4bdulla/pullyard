@@ -22,6 +22,7 @@ struct SettingsView: View {
     @AppStorage(SessionCost.budgetKey) private var sessionBudget = 0.0
     @AppStorage(Updater.autoCheckKey) private var autoCheckUpdates = true
     @AppStorage(Diagnostics.enabledKey) private var diagnosticsEnabled = false
+    @AppStorage(ConversationHTML.newestFirstKey) private var newestFirst = false
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -80,6 +81,7 @@ struct SettingsView: View {
                 }
                 .help("Also ⌘+ and ⌘− in the main window")
                 Toggle("Show PullYard in the menu bar", isOn: Binding(get: { app.showMenuBar }, set: { app.showMenuBar = $0 }))
+                Toggle("Show newest comments first", isOn: $newestFirst)
             } header: {
                 SettingsHeader(title: "Appearance", icon: "paintpalette.fill", color: .syViolet)
             }
