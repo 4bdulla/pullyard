@@ -100,10 +100,12 @@ struct MainView: View {
 struct AppShell: View {
     @Environment(AppModel.self) private var app
     @AppStorage("agents.sidebarHidden") private var hidden = false
+    @AppStorage(Self.hideKeepsListKey) private var keepList = false
     @AppStorage("shell.listWidth") private var listWidth: Double = 360
     @AppStorage("shell.sidebarWidth") private var sidebarStored: Double = 220
     @State private var windowWidth: CGFloat = 0
 
+    static let hideKeepsListKey = "shell.hideKeepsList"
     static let compactBelow: CGFloat = 1180
     static let sidebarWidth: CGFloat = 220
     static let railWidth: CGFloat = 60
@@ -114,15 +116,17 @@ struct AppShell: View {
 
     var body: some View {
         HStack(spacing: 0) {
-            if !hidden {
+            if !hidden || keepList {
                 HStack(spacing: 0) {
-                    SidebarView(compact: compact)
-                        .frame(width: sidebarWidth)
-                        .surface(.sidebar)
-                    if compact {
-                        Rectangle().fill(Color.syLine).frame(width: 1)
-                    } else {
-                        ColumnResizeHandle(width: $sidebarStored, range: 180...320, edge: .leading, reset: Double(Self.sidebarWidth))
+                    if !hidden {
+                        SidebarView(compact: compact)
+                            .frame(width: sidebarWidth)
+                            .surface(.sidebar)
+                        if compact {
+                            Rectangle().fill(Color.syLine).frame(width: 1)
+                        } else {
+                            ColumnResizeHandle(width: $sidebarStored, range: 180...320, edge: .leading, reset: Double(Self.sidebarWidth))
+                        }
                     }
                     ContentColumn()
                         .frame(width: effectiveListWidth)
@@ -130,7 +134,7 @@ struct AppShell: View {
                         .surface(.list)
                     ColumnResizeHandle(width: $listWidth, range: 280...(compact ? 320 : 560), edge: .leading, reset: compact ? 320 : 360)
                 }
-                .frame(width: sidebarWidth + 2 + effectiveListWidth)
+                .frame(width: (hidden ? 0 : sidebarWidth + 2) + effectiveListWidth)
             }
             DetailColumn()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -143,15 +147,17 @@ struct AppShell: View {
             }
         }
         .animation(Motion.smooth, value: compact)
-        .edgeReveal(.leading, enabled: hidden, width: Self.sidebarWidth + 1 + CGFloat(listWidth)) {
+        .edgeReveal(.leading, enabled: hidden, width: Self.sidebarWidth + (keepList ? 0 : 1 + CGFloat(listWidth))) {
             HStack(spacing: 0) {
                 SidebarView()
                     .frame(width: Self.sidebarWidth)
                     .surface(.sidebar)
-                Rectangle().fill(Color.syLine).frame(width: 1)
-                ContentColumn()
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .surface(.list)
+                if !keepList {
+                    Rectangle().fill(Color.syLine).frame(width: 1)
+                    ContentColumn()
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .surface(.list)
+                }
             }
             .environment(app)
             .font(.syBody)
