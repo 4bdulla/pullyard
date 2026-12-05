@@ -918,6 +918,11 @@ final class AppModel {
         showToast("Copied \(link)")
     }
 
+    func copyMarkdownLink(title: String, url: String) {
+        copyToPasteboard(ShortLink.markdown(title: title, url: url), announce: false)
+        showToast("Copied Markdown link")
+    }
+
     func dismissToast() {
         toastTask?.cancel()
         withAnimation(Motion.fade) { toast = nil }

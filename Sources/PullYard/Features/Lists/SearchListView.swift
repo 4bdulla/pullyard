@@ -514,6 +514,7 @@ struct ItemContextMenu: View {
         Button("Open in Browser") { openInBrowser(item.url) }
         Button("Copy Link") { copyToPasteboard(item.url) }
         Button("Copy Short Link") { app.copyShortLink(item.ref) }
+        Button("Copy Markdown Link") { app.copyMarkdownLink(title: item.title, url: item.url) }
         if item.isPR {
             Button("Copy “gh pr checkout”") { copyToPasteboard("gh pr checkout \(item.number) -R \(item.repository.nameWithOwner)") }
         }

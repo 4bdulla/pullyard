@@ -326,6 +326,7 @@ struct PRDetailContent: View {
     @ViewBuilder
     private var moreMenu: some View {
         Button("Copy link") { copy(pr.url, "Copied link") }
+        Button("Copy Markdown link") { app.copyMarkdownLink(title: pr.title, url: pr.url) }
         if model.provider.isGitHub {
             Button("Copy short link") { app.copyShortLink(ShortLink.ref(url: pr.url) ?? model.ref) }
             Button("Copy “gh pr checkout \(pr.number)”") { copy("gh pr checkout \(pr.number) -R \(model.ref.repo.full)", "Copied checkout command") }

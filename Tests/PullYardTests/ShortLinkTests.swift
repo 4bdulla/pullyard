@@ -7,6 +7,11 @@ final class ShortLinkTests: XCTestCase {
         XCTAssertEqual(ShortLink.make(ref), "pullyard/pullyard#123")
     }
 
+    func testMarkdownLink() {
+        XCTAssertEqual(ShortLink.markdown(title: "Fix [flaky] test", url: "https://github.com/owner/repo/pull/9"), "[Fix \\[flaky\\] test · owner/repo#9](https://github.com/owner/repo/pull/9)")
+        XCTAssertEqual(ShortLink.markdown(title: "MR", url: "https://example.com/review/3"), "[MR](https://example.com/review/3)")
+    }
+
     func testPullRequestURL() {
         XCTAssertEqual(ShortLink.make(url: "https://github.com/Owner/Repo.Name/pull/42"), "Owner/Repo.Name#42")
     }

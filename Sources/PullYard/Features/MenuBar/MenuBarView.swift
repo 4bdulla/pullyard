@@ -179,6 +179,7 @@ struct MenuBarView: View {
                 }
                 if app.forge == nil {
                     Button("Copy Short Link") { app.copyShortLink(item.ref) }
+                    Button("Copy Markdown Link") { app.copyMarkdownLink(title: item.title, url: item.url) }
                 }
             }
             .rowAppear(item.id, rows, bleed: EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))

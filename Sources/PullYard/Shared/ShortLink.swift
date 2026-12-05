@@ -5,6 +5,12 @@ enum ShortLink {
         "\(ref.repo.owner)/\(ref.repo.name)#\(ref.number)"
     }
 
+    static func markdown(title: String, url: String) -> String {
+        let label = title.replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+        guard let ref = ref(url: url) else { return "[\(label)](\(url))" }
+        return "[\(label) · \(make(ref))](\(url))"
+    }
+
     static func make(url: String) -> String? {
         ref(url: url).map(make)
     }

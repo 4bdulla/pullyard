@@ -220,6 +220,7 @@ struct ForgeItemContextMenu: View {
     var body: some View {
         Button("Open in Browser") { openInBrowser(item.url) }
         Button("Copy Link") { copyToPasteboard(item.url) }
+        Button("Copy Markdown Link") { copyToPasteboard(ShortLink.markdown(title: item.title, url: item.url)) }
         if let base = item.baseRefName {
             Button("Copy Target Branch") { copyToPasteboard(base) }
         }
